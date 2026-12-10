@@ -19,6 +19,8 @@ public class GraphicsDisplay extends JPanel {
     private Double[][] graphicsData;
     private boolean showAxis = true;
     private boolean showMarkers = true;
+    private boolean showExtrema = true;
+    private Font extremaFont = new Font("SansSerif", Font.PLAIN, 14);
     private double maxX, maxY;
     private double minX, minY;
     private double scale;
@@ -54,6 +56,11 @@ public class GraphicsDisplay extends JPanel {
 
     public void setShowAxis(boolean showAxis) {
         this.showAxis = showAxis;
+        repaint();
+    }
+
+    public void setShowExtrema(boolean showExtrema) {
+        this.showExtrema = showExtrema;
         repaint();
     }
 
@@ -104,6 +111,10 @@ public class GraphicsDisplay extends JPanel {
         if (showAxis) paintAxis(canvas);
         paintGraphics(canvas);
         if (showMarkers) paintMarkers(canvas);
+        if (showAxis) paintAxis(canvas);
+        paintGraphics(canvas);
+        if (showMarkers) paintMarkers(canvas);
+        if (showExtrema) paintExtrema(canvas);
 
         canvas.setFont(oldFont);
         canvas.setPaint(oldPaint);
@@ -128,19 +139,29 @@ public class GraphicsDisplay extends JPanel {
         canvas.draw(graphics);
     }
 
+
     protected void paintMarkers(Graphics2D canvas) {
         canvas.setStroke(markerStroke);
-        canvas.setColor(Color.RED);
-        canvas.setPaint(Color.RED);
 
         for (Double[] point : graphicsData) {
-            Ellipse2D marker = new Ellipse2D.Double();
+            // Выбор цвета в зависимости от условия варианта
+            if (hasOnlyEvenDigitsInIntegerPart(point[1])) {
+                canvas.setColor(Color.BLUE);
+            } else {
+                canvas.setColor(Color.RED);
+            }
+
             Point2D.Double center = xyToPoint(point[0], point[1]);
-            Point2D.Double corner = shiftPoint(center, 3, 3);
-            marker.setFrameFromCenter(center, corner);
+
+            // Рисуем маркер размером 11x11 (отступ 5.5 от центра) в виде крестика '+'
+            // (Если в твоей печатной методичке для В5 указан ромб или квадрат — скажи, заменю фигуру)
+            GeneralPath marker = new GeneralPath();
+            marker.moveTo(center.getX() - 5.5, center.getY());
+            marker.lineTo(center.getX() + 5.5, center.getY());
+            marker.moveTo(center.getX(), center.getY() - 5.5);
+            marker.lineTo(center.getX(), center.getY() + 5.5);
 
             canvas.draw(marker);
-            canvas.fill(marker);
         }
     }
 
@@ -192,11 +213,62 @@ public class GraphicsDisplay extends JPanel {
         }
     }
 
+    // Отображение точек локальных экстремумов и подписей их значений
+    protected void paintExtrema(Graphics2D canvas) {
+        if (graphicsData.length < 3) return;
+
+        canvas.setStroke(new BasicStroke(2.0f));
+        canvas.setFont(extremaFont);
+
+        for (int i = 1; i < graphicsData.length - 1; i++) {
+            double prevY = graphicsData[i - 1][1];
+            double currY = graphicsData[i][1];
+            double nextY = graphicsData[i + 1][1];
+
+            boolean isLocalMax = (currY > prevY) && (currY > nextY);
+            boolean isLocalMin = (currY < prevY) && (currY < nextY);
+
+            if (isLocalMax || isLocalMin) {
+                Point2D.Double center = xyToPoint(graphicsData[i][0], currY);
+
+                // Рисуем выделенный кружок вокруг точки экстремума
+                Ellipse2D.Double circle = new Ellipse2D.Double();
+                circle.setFrameFromCenter(center, shiftPoint(center, 6, 6));
+                canvas.setColor(new Color(0, 150, 0)); // Тёмно-зелёный
+                canvas.draw(circle);
+
+                // Формируем подпись значения функции в точке экстремума
+                String label = String.format("y = %.2f", currY);
+
+                // Для максимума подпись пишем чуть выше точки, для минимума — чуть ниже
+                float textX = (float) center.getX() + 8;
+                float textY = isLocalMax
+                        ? (float) center.getY() + 18
+                        : (float) center.getY() - 8;
+
+                canvas.drawString(label, textX, textY);
+            }
+        }
+    }
+
     // Преобразование декартовых координат в экранные координаты холста
     protected Point2D.Double xyToPoint(double x, double y) {
         double deltaX = x - minX;
         double deltaY = maxY - y;
         return new Point2D.Double(deltaX * scale, deltaY * scale);
+    }
+
+    // Проверка: в целой части значения функции используются только чётные цифры
+    private boolean hasOnlyEvenDigitsInIntegerPart(double y) {
+        long intPart = Math.abs((long) y);
+        while (intPart > 0) {
+            long digit = intPart % 10;
+            if (digit % 2 != 0) {
+                return false;
+            }
+            intPart /= 10;
+        }
+        return true;
     }
 
     // Смещение точки на заданное количество пикселей
