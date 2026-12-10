@@ -31,6 +31,7 @@ public class MainFrame extends JFrame {
     // Пункты меню
     private JCheckBoxMenuItem showAxisMenuItem;
     private JCheckBoxMenuItem showMarkersMenuItem;
+    private JCheckBoxMenuItem showExtremaMenuItem;
 
     // Компонент-отображатель графика
     private GraphicsDisplay display = new GraphicsDisplay();
@@ -94,6 +95,18 @@ public class MainFrame extends JFrame {
         graphicsMenu.add(showMarkersMenuItem);
         showMarkersMenuItem.setSelected(true);
 
+        Action showExtremaAction = new AbstractAction("Показывать локальные экстремумы") {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                display.setShowExtrema(showExtremaMenuItem.isSelected());
+            }
+        };
+        showExtremaMenuItem = new JCheckBoxMenuItem(showExtremaAction);
+        graphicsMenu.add(showExtremaMenuItem);
+        showExtremaMenuItem.setSelected(true);
+
+
+
         graphicsMenu.addMenuListener(new GraphicsMenuListener());
 
         getContentPane().add(display, BorderLayout.CENTER);
@@ -141,6 +154,7 @@ public class MainFrame extends JFrame {
         public void menuSelected(MenuEvent e) {
             showAxisMenuItem.setEnabled(fileLoaded);
             showMarkersMenuItem.setEnabled(fileLoaded);
+            showExtremaMenuItem.setEnabled(fileLoaded);
         }
 
         @Override
