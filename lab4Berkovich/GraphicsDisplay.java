@@ -1,7 +1,19 @@
 package bsu.rfe.java.group9.lab4Berkovich;
 
-import javax.swing.*;
-import java.awt.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Paint;
+import java.awt.Stroke;
+import java.awt.font.FontRenderContext;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.GeneralPath;
+import java.awt.geom.Line2D;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
+import javax.swing.JPanel;
 
 public class GraphicsDisplay extends JPanel {
     private Double[][] graphicsData;
@@ -10,8 +22,8 @@ public class GraphicsDisplay extends JPanel {
     private double maxX, maxY;
     private double minX, minY;
     private double scale;
-    private BasicStroke graphicsStroke
-    private BasicStroke axisStroke
+    private BasicStroke graphicsStroke;
+    private BasicStroke axisStroke;
     private BasicStroke markerStroke;
     private Font axisFont;
 
@@ -65,11 +77,42 @@ public class GraphicsDisplay extends JPanel {
             }
         }
 
-        double scaleX = (maxX-minX)/(maxX-minX);
-        double scaleY = (maxY-minY)/(maxY-minY);
+        double scaleX = getSize().getWidth()/(maxX-minX);
+        double scaleY = getSize().getHeight()/(maxY-minY);
 
+        scale = Math.min(scaleX, scaleY);
+
+        if(scale == scaleX){
+            double yIncrement = (getSize().getHeight() / scale - (maxY-minY)) / 2;
+            maxY += yIncrement;
+            minY -= yIncrement;
+        }
+
+        if(scale == scaleY){
+            double xIncrement = (getSize().getWidth() / scale -  (maxX-minX)) / 2;
+            maxX += xIncrement;
+            minX -= xIncrement;
+
+        }
+
+        Graphics2D canvas = (Graphics2D) g;
+        Stroke oldStroke = canvas.getStroke();
+        Color oldColor = canvas.getColor();
+        Paint oldPaint = canvas.getPaint();
+        Font oldFont = canvas.getFont();
+
+        if (showAxis) paintAxis(canvas);
+        paintGraphics(canvas);
+        if (showMarkers) paintMarkers(canvas);
+
+        canvas.setFont(oldFont);
+        canvas.setPaint(oldPaint);
+        canvas.setColor(oldColor);
+        canvas.setStroke(oldStroke);
 
     }
+
+
 
 
 
