@@ -9,7 +9,7 @@ public class TestDataGenerator {
         try (DataOutputStream out = new DataOutputStream(new FileOutputStream("sinus.bin"))) {
             for (double x = -6.0; x <= 6.0; x += 0.2) {
                 out.writeDouble(x);
-                out.writeDouble(4.0 * Math.sin(x)); // Функция y = 4 * sin(x)
+                out.writeDouble(4.0 * Math.sin(x));
             }
             System.out.println("Файл sinus.bin успешно создан!");
         } catch (IOException e) {

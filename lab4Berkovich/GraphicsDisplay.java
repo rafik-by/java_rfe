@@ -154,7 +154,6 @@ public class GraphicsDisplay extends JPanel {
             Point2D.Double center = xyToPoint(point[0], point[1]);
 
             // Рисуем маркер размером 11x11 (отступ 5.5 от центра) в виде крестика '+'
-            // (Если в твоей печатной методичке для В5 указан ромб или квадрат — скажи, заменю фигуру)
             GeneralPath marker = new GeneralPath();
             marker.moveTo(center.getX() - 5.5, center.getY());
             marker.lineTo(center.getX() + 5.5, center.getY());

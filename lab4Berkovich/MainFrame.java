@@ -4,9 +4,11 @@ import java.awt.BorderLayout;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import javax.swing.AbstractAction;
 import javax.swing.Action;
@@ -15,33 +17,29 @@ import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.event.MenuEvent;
 import javax.swing.event.MenuListener;
 
 public class MainFrame extends JFrame {
 
-    // Начальные размеры окна приложения
     private static final int WIDTH = 800;
     private static final int HEIGHT = 600;
 
-    // Объект диалогового окна для выбора файлов
     private JFileChooser fileChooser = null;
 
-    // Пункты меню
     private JCheckBoxMenuItem showAxisMenuItem;
     private JCheckBoxMenuItem showMarkersMenuItem;
     private JCheckBoxMenuItem showExtremaMenuItem;
+    private JMenuItem saveGraphicsMenuItem;
 
-    // Компонент-отображатель графика
     private GraphicsDisplay display = new GraphicsDisplay();
 
-    // Флаг, указывающий на загруженность данных графика
     private boolean fileLoaded = false;
 
-
     public MainFrame() {
-        super("Построение графиков функций на основе заранее подготовленных файлов");
+        super("Лабораторная работа №5 — Обработка событий мыши (Вариант C)");
 
         setSize(WIDTH, HEIGHT);
         Toolkit kit = Toolkit.getDefaultToolkit();
@@ -70,6 +68,22 @@ public class MainFrame extends JFrame {
             }
         };
         fileMenu.add(openGraphicsAction);
+
+        // Пункт е) Сохранение скорректированных значений в заданный пользователем файл
+        Action saveGraphicsAction = new AbstractAction("Сохранить данные графика в файл") {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                if (fileChooser == null) {
+                    fileChooser = new JFileChooser();
+                    fileChooser.setCurrentDirectory(new File("."));
+                }
+                if (fileChooser.showSaveDialog(MainFrame.this) == JFileChooser.APPROVE_OPTION) {
+                    saveGraphics(fileChooser.getSelectedFile());
+                }
+            }
+        };
+        saveGraphicsMenuItem = fileMenu.add(saveGraphicsAction);
+        saveGraphicsMenuItem.setEnabled(false);
 
         // Меню "График"
         JMenu graphicsMenu = new JMenu("График");
@@ -105,13 +119,10 @@ public class MainFrame extends JFrame {
         graphicsMenu.add(showExtremaMenuItem);
         showExtremaMenuItem.setSelected(true);
 
-
-
         graphicsMenu.addMenuListener(new GraphicsMenuListener());
 
         getContentPane().add(display, BorderLayout.CENTER);
     }
-
 
     // Считывание данных графика из бинарного файла
     protected void openGraphics(File selectedFile) {
@@ -127,6 +138,7 @@ public class MainFrame extends JFrame {
 
             if (graphicsData.length > 0) {
                 fileLoaded = true;
+                saveGraphicsMenuItem.setEnabled(true);
                 display.showGraphics(graphicsData);
             }
         } catch (FileNotFoundException ex) {
@@ -142,13 +154,34 @@ public class MainFrame extends JFrame {
         }
     }
 
+    // Пункт е) Запись изменённых координат точек в бинарный файл
+    protected void saveGraphics(File selectedFile) {
+        Double[][] graphicsData = display.getGraphicsData();
+        if (graphicsData == null) return;
+
+        try (DataOutputStream out = new DataOutputStream(new FileOutputStream(selectedFile))) {
+            for (Double[] point : graphicsData) {
+                out.writeDouble(point[0]);
+                out.writeDouble(point[1]);
+            }
+            JOptionPane.showMessageDialog(MainFrame.this,
+                    "Данные графика успешно сохранены в файл:\n" + selectedFile.getName(),
+                    "Сохранение завершено",
+                    JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(MainFrame.this,
+                    "Ошибка записи координат точек в файл",
+                    "Ошибка сохранения данных",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     public static void main(String[] args) {
         MainFrame frame = new MainFrame();
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setVisible(true);
     }
 
-    // Слушатель событий меню "График"
     private class GraphicsMenuListener implements MenuListener {
         @Override
         public void menuSelected(MenuEvent e) {
